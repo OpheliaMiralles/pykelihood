@@ -16,6 +16,9 @@ compatibility. Public usage appears limited, but zero users has not been establi
 - Use pointwise `log_prob` as the common distribution scoring contract. Density,
   CDF, quantile, and sampling operations belong to the capabilities that need them.
   New core inference should work without requiring sampling.
+- Leave room for JAX differentiation and optimizers. Let the model's array
+  operations carry the likelihood through reduction. Keep conversions to NumPy
+  and Python scalars at boundaries that require them, such as SciPy.
 - Preserve statistical conventions deliberately, especially the GEV shape sign.
   Reuse SciPy adapters and existing expression and effect implementations.
 
@@ -56,6 +59,8 @@ compatibility. Public usage appears limited, but zero users has not been establi
   for review. A PR can be reviewable without belonging to the next release.
 - Make each PR solve one concrete problem. Follow callers, exports, tests, and
   documentation through the change. Reuse existing code before adding machinery.
+- Record unrelated findings in the local, gitignored `REVIEW_NOTES.md` at the
+  repository root. Consult it when planning follow-ups and before release.
 - Separate release bookkeeping and unrelated cleanup from architectural changes.
   Update the version and release date when finalizing the release.
 - Review stacked PRs against their immediate base. Distinguish readiness to merge
