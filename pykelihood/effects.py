@@ -13,6 +13,7 @@ from typing_extensions import Self
 
 from pykelihood.expr import Expr, Node, PathElem, ensure_node, require_expr
 from pykelihood.parameters import Parameter
+from pykelihood.state import State
 
 TEffect = TypeVar("TEffect", bound="Effect")
 
@@ -25,10 +26,8 @@ def _coerce_effect_arg(value: Any) -> Effect | Expr:
 
 
 def _evaluate_effect_arg(
-    node: Effect | Expr,
-    covariate: npt.ArrayLike,
-    state: Mapping[Parameter, npt.NDArray[np.float64]],
-) -> npt.NDArray[np.float64]:
+    node: Effect | Expr, covariate: npt.ArrayLike, state: State
+) -> npt.ArrayLike:
     """Resolve an effect/expression child to concrete numeric values."""
     if isinstance(node, Effect):
         return node.eval(covariate, state)
@@ -39,11 +38,7 @@ class Effect(Node, abc.ABC):
     """Base class for covariate-dependent symbolic effects."""
 
     @abc.abstractmethod
-    def eval(
-        self,
-        covariate: npt.ArrayLike,
-        state: Mapping[Parameter, npt.NDArray[np.float64]],
-    ) -> npt.NDArray[np.float64]:
+    def eval(self, covariate: npt.ArrayLike, state: State) -> npt.NDArray[np.float64]:
         raise NotImplementedError
 
     def with_covariate(self, covariate: npt.ArrayLike) -> BoundEffect[Self]:
@@ -137,11 +132,7 @@ class FunctionEffect(Effect):
     def iter_children(self) -> Iterator[tuple[PathElem, Node]]:
         yield from self.args.items()
 
-    def eval(
-        self,
-        covariate: npt.ArrayLike,
-        state: Mapping[Parameter, npt.NDArray[np.float64]],
-    ) -> npt.NDArray[np.float64]:
+    def eval(self, covariate: npt.ArrayLike, state: State) -> npt.NDArray[np.float64]:
         values = [
             _evaluate_effect_arg(arg, covariate, state) for arg in self.args.values()
         ]
@@ -194,9 +185,7 @@ class BoundEffect(Expr, Generic[TEffect]):
     def with_covariate(self, covariate: npt.ArrayLike) -> Self:
         return type(self)(self.effect, covariate)
 
-    def eval(
-        self, state: Mapping[Parameter, npt.NDArray[np.float64]]
-    ) -> npt.NDArray[np.float64]:
+    def eval(self, state: State) -> npt.NDArray[np.float64]:
         return self.effect.eval(self.covariate, state)
 
 
@@ -332,11 +321,7 @@ class CategoricalEffect(Effect):
         for index, level in enumerate(self.levels):
             yield index, self.level_args[level]
 
-    def eval(
-        self,
-        covariate: npt.ArrayLike,
-        state: Mapping[Parameter, npt.NDArray[np.float64]],
-    ) -> npt.NDArray[np.float64]:
+    def eval(self, covariate: npt.ArrayLike, state: State) -> npt.NDArray[np.float64]:
         values = np.asarray(covariate, dtype=object)
         mapping = {
             level: _evaluate_effect_arg(arg, covariate, state)

@@ -12,7 +12,7 @@ from pykelihood.expr import Node, NodePath
 if TYPE_CHECKING:
     from pykelihood.parameters import Parameter
 
-State = dict["Parameter", npt.NDArray[np.float64]]
+State = Mapping["Parameter", npt.ArrayLike]
 
 
 class Transform(Protocol):
@@ -91,15 +91,12 @@ class ParameterLayout:
         return cls(tuple(parameter_paths), parameter_paths)
 
     def flatten(
-        self,
-        state: Mapping[Parameter, npt.NDArray[np.float64]],
-        *,
-        transform: bool = False,
+        self, state: State, *, transform: bool = False
     ) -> npt.NDArray[np.float64]:
         chunks: list[npt.NDArray[np.float64]] = []
         for parameter in self.parameters:
             if parameter in state:
-                value = state[parameter]
+                value = np.asarray(state[parameter])
             elif parameter.init is not None:
                 value = parameter.init
             else:
