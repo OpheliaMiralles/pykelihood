@@ -233,3 +233,25 @@ def test_distributions_naming_from_scipy():
     assert not issues, (
         f"Distribution class names do not match their defined names: {issues}"
     )
+
+
+def test_legacy_confidence_interval_matches_known_normal_scale():
+    from scipy.stats import chi2
+
+    data = np.array([-2.0, -1.0, 1.0, 2.0])
+    fitted = Normal().fit(data, scale=1.0)
+    width = np.sqrt(chi2.ppf(0.95, df=1) / data.size)
+    bounds = fitted.confidence_interval("loc", alpha=0.05)
+    np.testing.assert_allclose(bounds, [-width, width], atol=1e-4)
+
+
+def test_legacy_confidence_interval_rejects_invalid_alpha():
+    fitted = Normal().fit([-1.0, 1.0], scale=1.0)
+    for alpha in (0.0, 1.0, np.nan):
+        with pytest.raises(ValueError, match="alpha"):
+            fitted.confidence_interval("loc", alpha=alpha)
+
+
+def test_legacy_fixed_model_rejects_nonfinite_score():
+    with pytest.raises(ValueError, match="finite score"):
+        Normal().fit([0.0], loc=0.0, scale=0.0)
