@@ -235,14 +235,15 @@ def test_distributions_naming_from_scipy():
     )
 
 
-def test_legacy_confidence_interval_matches_known_normal_scale():
+@pytest.mark.parametrize("offset", [0.0, 1e-6])
+def test_legacy_confidence_interval_matches_known_normal_scale(offset):
     from scipy.stats import chi2
 
-    data = np.array([-2.0, -1.0, 1.0, 2.0])
-    fitted = Normal().fit(data, scale=1.0)
+    data = np.array([-2.0, -1.0, 1.0, 2.0]) + offset
+    fitted = Normal(loc=offset).fit(data, scale=1.0)
     width = np.sqrt(chi2.ppf(0.95, df=1) / data.size)
     bounds = fitted.confidence_interval("loc", alpha=0.05)
-    np.testing.assert_allclose(bounds, [-width, width], atol=1e-4)
+    np.testing.assert_allclose(bounds, [offset - width, offset + width], atol=1e-4)
 
 
 def test_legacy_confidence_interval_rejects_invalid_alpha():
