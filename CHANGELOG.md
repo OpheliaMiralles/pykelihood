@@ -7,8 +7,8 @@
 * Add structural distributions, pointwise `log_prob`, and explicit-state
   maximum-likelihood fitting. Fitting preserves model structure and parameter
   identity, and returns fitted state and optimizer diagnostics.
-* Add an initial SciPy wrapper factory, GEV/GPD with statistical shape
-  conventions, and explicit-state profile likelihood intervals.
+* Add explicit-state Normal, Gamma and Genextreme wrappers. GEV and GPD use
+  statistical shape conventions.
 * Generalize covariate kernels into composable effects and parameter expressions.
   Keep existing distribution and kernel interfaces during the migration period.
 * Expand the legacy continuous SciPy wrappers and support reparametrization.
