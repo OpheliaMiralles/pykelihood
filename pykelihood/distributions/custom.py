@@ -150,7 +150,7 @@ class Pareto(ScipyDistribution):
             Dictionary of scipy arguments.
         """
         return {
-            "c": ifnone(alpha, self.alpha()),
+            "b": ifnone(alpha, self.alpha()),
             "loc": ifnone(loc, self.loc()),
             "scale": ifnone(scale, self.scale()),
         }

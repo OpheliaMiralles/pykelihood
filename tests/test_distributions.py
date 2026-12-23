@@ -43,6 +43,10 @@ class TestGEV:
         assert fixed.loc() == 1.0
 
 
+def test_pareto_shape():
+    assert distributions.Pareto(alpha=2).cdf(2) == pytest.approx(0.75)
+
+
 def test_cache():
     """There is no cache anymore, the test is kept as it can still be useful."""
     n = Normal(0, 1)
