@@ -185,8 +185,8 @@ def test_fitted_distribution():
     n = Normal()
     data = n.rvs(1000)
     fitted = n.fit(data)
-    assert fitted.loc.value == approx(0.0)
-    assert fitted.scale.value == approx(1.0)
+    assert fitted.loc.value == pytest.approx(data.mean(), abs=1e-3)
+    assert fitted.scale.value == pytest.approx(data.std(), abs=1e-3)
 
 
 def test_fitted_distribution_confidence_interval():
