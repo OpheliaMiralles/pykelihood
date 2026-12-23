@@ -79,9 +79,10 @@ compatibility. Public usage appears limited, but zero users has not been establi
 
 ## Code and writing conventions
 
-The merged effects work in #75 and the Ruff pin in #83 are recent examples.
-The formatting and lint settings in `pyproject.toml` and the pinned pre-commit
-hooks are the source of truth.
+Follow the merged refactor PRs starting with #70. Use #70 for expressions and
+graph traversal, #72 for parameter state and layout, and #75 for effects.
+Check the formatting and lint settings in `pyproject.toml` and the pre-commit
+hooks, including the Ruff pin in #83.
 
 - Use Ruff formatting and its import ordering. Keep the existing module structure
   and avoid formatting unrelated code.
