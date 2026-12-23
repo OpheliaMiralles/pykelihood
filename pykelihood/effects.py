@@ -5,14 +5,16 @@ import inspect
 import operator
 from collections.abc import Callable, Collection, Hashable, Iterator, Mapping, Sequence
 from functools import wraps
-from typing import Any, Generic, TypeVar
+from typing import TYPE_CHECKING, Any, Generic, TypeVar
 
 import numpy as np
 import numpy.typing as npt
-from typing_extensions import Self
 
 from pykelihood.expr import Expr, Node, PathElem, ensure_node, require_expr
 from pykelihood.parameters import Parameter
+
+if TYPE_CHECKING:
+    from typing_extensions import Self
 
 TEffect = TypeVar("TEffect", bound="Effect")
 
