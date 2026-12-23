@@ -1,30 +1,35 @@
-Basics
-==========
+Legacy distribution basics
+==========================
 
-The most basic thing you can use ``pykelihood`` for is creating and manipulating distributions as objects.
-The distribution parameters can be accessed like standard Python attributes. Sampling from the distribution or computing
-the quantiles can be done using the same semantics as with the Python package ``scipy.stats``.
+These examples use the existing distribution API retained during the 0.5
+migration. See :doc:`../migration` for explicit-state inference.
 
+Parameters are objects. Read their numerical values through ``value``.
+Distribution evaluation follows SciPy's density, CDF and quantile conventions.
+
+>>> import numpy as np
 >>> from pykelihood.distributions import Normal
->>> n = Normal(1, 2)
->>> n
-Normal(loc=1.0, scale=2.0)
-
-``n`` is an *object* of type ``Normal``. It has 2 parameters, ``loc`` and ``scale``. They can be accessed like standard
-Python attributes:
-
->>> n.loc
+>>> model = Normal(1.0, 2.0)
+>>> float(model.loc.value)
 1.0
+>>> bool(np.allclose(model.cdf([1.0]), [0.5]))
+True
+>>> samples = model.rvs(size=10, random_state=0)
+>>> samples.shape
+(10,)
 
-Using the ``Normal`` object, you can calculate standard values using the same semantics as **scipy.stats**:
+Changes since 0.4.1
+-------------------
 
->>> n.pdf([0, 1, 2])
-array([0.17603266, 0.19947114, 0.17603266])
->>> n.cdf([0, 1, 2])
-array([0.30853754, 0.5       , 0.69146246])
+Parameter values are NumPy arrays. Use ``float(parameter.value)`` when a scalar
+Python value is needed. A bare ``Parameter()`` has no initial value. Supply an
+initial value explicitly, or provide it through state in the new fitting API.
 
-Or you can also generate random values according to this distribution:
+The historical ``LogNormale`` name is no longer exported. Its ``scale`` argument
+represented SciPy's shape parameter. The current ``Lognorm`` wrapper uses SciPy's
+native ``s`` shape argument and separate ``loc`` and ``scale`` arguments.
 
->>> n.rvs(10)
-array([ 3.31370986,  5.02699468, -0.3573229 ,  1.00460378, -3.26044871,
-        1.86362711, -0.84192901,  0.81132182, -2.03266978,  1.48079944])
+>>> from pykelihood.distributions import Lognorm
+>>> lognormal = Lognorm(s=1.0, loc=0.0, scale=1.0)
+>>> bool(np.isclose(lognormal.cdf(1.0), 0.5))
+True
