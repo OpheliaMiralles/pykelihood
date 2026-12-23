@@ -201,26 +201,22 @@ class BoundEffect(Expr, Generic[TEffect]):
 
 
 def define_effect(function: Callable[..., Any]) -> Callable[..., FunctionEffect]:
-    """Wrap a simple effect implementation as a `FunctionEffect` builder.
+    """Wrap a numeric effect function as a ``FunctionEffect`` builder.
 
-    The decorated function should have signature ``(x, ...)`` where ``x`` is the
-    covariate and the remaining parameters describe the effect arguments. Default
-    values on those parameters are interpreted as initial values for free
-    `Parameter`s created when the caller omits that argument.
+    The first argument is the covariate. Defaults on the remaining arguments
+    provide initial values for free ``Parameter`` objects when omitted.
+    Callers may supply literals, expressions, or effects. The decorated function
+    receives numeric arrays when evaluated.
 
-    Callers of the decorated helper may pass literals, `Expr`s, or `Effect`s for
-    those arguments. The decorated function itself does not receive those symbolic
-    objects: at evaluation time it is called with the covariate and the resolved
-    numeric array values of each argument.
+    .. code-block:: python
 
-    Example:
         @define_effect
-        def linear(x: npt.ArrayLike, slope: npt.ArrayLike = 0.0) -> npt.NDArray[np.float64]:
-            return np.asarray(slope, dtype=np.float64) * np.asarray(x, dtype=np.float64)
+        def linear(x, slope=0.0):
+            return np.asarray(slope) * np.asarray(x)
 
-        effect1 = linear()  # slope is a free Parameter with init=0.0
-        effect2 = linear(slope=2.0)  # slope is fixed at 2.0
-        effect3 = linear(slope=Parameter(init=3.0))  # slope is a free Parameter with init=3.0
+        effect1 = linear()
+        effect2 = linear(slope=2.0)
+        effect3 = linear(slope=Parameter(init=3.0))
     """
     signature = inspect.signature(function)
     parameters = tuple(signature.parameters.values())
