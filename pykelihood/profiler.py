@@ -110,7 +110,7 @@ class Profiler:
         dict
             A dictionary with parameter names as keys and a pandas DataFrame as values.
             The pandas DataFrame contains the parameter values from the profile likelihood
-             optimization (even the non-profiled ones) and their corresponding likelihood value.
+            optimization (even the non-profiled ones) and their corresponding likelihood value.
         """
         profiles = {}
         opt, func = self.optimum
