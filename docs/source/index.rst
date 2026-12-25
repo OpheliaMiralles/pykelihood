@@ -3,6 +3,7 @@
    :hidden:
 
    user_guide
+   migration
    modules
    scipy_dist
    custom_dist
