@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Generic, TypeVar
 
 import numpy as np
@@ -17,11 +17,16 @@ from pykelihood.state import ParameterLayout, State
 TDistribution = TypeVar("TDistribution", bound=Distribution)
 
 
+class NonFiniteInitialLikelihood(ValueError):
+    """The supplied starting state cannot be scored against the data."""
+
+
 @dataclass
 class FitResult(Generic[TDistribution]):
     """A structural model paired with its fitted physical-value state."""
 
     model: TDistribution
+    data: npt.NDArray[np.float64] = field(repr=False)
     state: State
     fixed: State
     optimize_result: OptimizeResult
@@ -40,8 +45,29 @@ def fit_mle(
     ``initial_state`` supplies starting values and ``fixed`` holds parameters
     constant. Both map parameter nodes to physical values. Fixed values take
     precedence over starting values. The first data axis indexes observations.
+
+    The result retains an independent, read-only snapshot of ``data``.
     """
     data_array = np.asarray(data, dtype=np.float64).copy()
+    data_array.setflags(write=False)
+    return _fit_mle(
+        model,
+        data_array,
+        initial_state=initial_state,
+        fixed=fixed,
+        scipy_args=scipy_args,
+    )
+
+
+def _fit_mle(
+    model: TDistribution,
+    data: npt.NDArray[np.float64],
+    *,
+    initial_state: Mapping[Parameter, npt.ArrayLike] | None = None,
+    fixed: Mapping[Parameter, npt.ArrayLike] | None = None,
+    scipy_args: Mapping[str, Any] | None = None,
+) -> FitResult[TDistribution]:
+    """Fit on an owned read-only snapshot, shared by profile refits."""
     full_layout = ParameterLayout.from_node(model)
     fixed_values = fixed or {}
     if any(not isinstance(parameter, Parameter) for parameter in fixed_values):
@@ -64,17 +90,19 @@ def fit_mle(
         current = dict(initial)
         current.update(layout.unflatten(values, transform=True))
         try:
-            scores = model.log_prob(data_array, state=current)
+            scores = model.log_prob(data, state=current)
         except InvalidDistributionState:
             return np.inf
-        if np.shape(scores) != data_array.shape[:1]:
+        if np.shape(scores) != data.shape[:1]:
             raise ValueError("Fitting requires one log probability per observation.")
         objective = -float(np.sum(scores))
         return np.inf if np.isnan(objective) else objective
 
     initial_objective = evaluate(optimizer_x0)
     if not np.isfinite(initial_objective):
-        raise ValueError("The model has no finite likelihood at its initial state.")
+        raise NonFiniteInitialLikelihood(
+            "The model has no finite likelihood at its initial state."
+        )
 
     options = dict(scipy_args or {})
     options.setdefault("method", "Nelder-Mead")
@@ -101,6 +129,7 @@ def fit_mle(
 
     return FitResult(
         model=model,
+        data=data,
         state={p: np.array(value, copy=True) for p, value in final_state.items()},
         fixed=fixed_state,
         optimize_result=optimize_result,
