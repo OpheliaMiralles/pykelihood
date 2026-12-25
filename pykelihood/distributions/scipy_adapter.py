@@ -41,6 +41,24 @@ def _shape_names(distribution: rv_continuous) -> tuple[str, ...]:
     return tuple(name.strip() for name in distribution.shapes.split(","))
 
 
+def _resolve_parameters(
+    parameters: Mapping[str, ParameterInput],
+    defaults: Mapping[str, ParameterDefault] | None = None,
+) -> Mapping[str, Expr]:
+    resolved: dict[str, Expr] = {}
+    for name, value in parameters.items():
+        if value is not None:
+            resolved[name] = require_expr(ensure_node(value))
+            continue
+        if defaults is None or name not in defaults:
+            raise TypeError(f"Missing required distribution parameter: {name}")
+        default = defaults[name]
+        resolved[name] = Parameter(
+            init=default.value, transform=default.transform, name=name
+        )
+    return MappingProxyType(resolved)
+
+
 class ScipyDistribution(UnivariateContinuousDistribution, SampleableDistribution):
     """Continuous SciPy distribution evaluated from expression parameters."""
 
@@ -61,21 +79,8 @@ class ScipyDistribution(UnivariateContinuousDistribution, SampleableDistribution
             if parameters.get(name) is None:
                 raise TypeError(f"Missing required distribution parameter: {name}")
 
-        parameter_defaults = {} if defaults is None else defaults
-        resolved: dict[str, Expr] = {}
-        for name, value in parameters.items():
-            if value is None:
-                if name not in parameter_defaults:
-                    raise TypeError(f"Missing required distribution parameter: {name}")
-                default = parameter_defaults[name]
-                resolved[name] = Parameter(
-                    init=default.value, transform=default.transform, name=name
-                )
-            else:
-                resolved[name] = require_expr(ensure_node(value))
-
         self._scipy_distribution = scipy_distribution
-        self._parameters = MappingProxyType(resolved)
+        self._parameters = _resolve_parameters(parameters, defaults)
 
     @property
     def parameters(self) -> Mapping[str, Expr]:
