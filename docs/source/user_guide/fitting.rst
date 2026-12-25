@@ -1,28 +1,28 @@
-Fitting
-==========
+Legacy fitting
+==============
 
-To fit the distribution to data, the syntax is simply ``distribution.fit(data)``, where fixed parameters can be added as
-additional arguments to the fit, as in the package ``scipy.stats``.
+The existing instance method returns a ``Fit`` wrapper. Its ``fitted`` attribute
+contains the fitted distribution, and ``optimize_result`` contains the optimizer
+diagnostics. The wrapper also forwards distribution attributes and methods.
+See :doc:`../migration` for the explicit-state API.
 
-Let's generate a larger sample from our previous object:
+>>> import numpy as np
+>>> from pykelihood.distributions import Normal
+>>> data = np.array([-2.0, -1.0, 1.0, 2.0])
+>>> fit = Normal().fit(data)
+>>> bool(fit.optimize_result.success)
+True
+>>> bool(np.isclose(fit.fitted.loc.value, data.mean(), atol=1e-3))
+True
+>>> bool(np.isclose(fit.fitted.scale.value, data.std(), atol=1e-3))
+True
 
->>> data = Normal(1, 2).rvs(1000)
->>> data.mean()
-1.025039359276458
->>> data.std()
-1.9376460645596842
+For a Normal sample, the maximum-likelihood estimates are the sample mean and
+population-standard-deviation formula, computed by ``data.std()``. Numerical
+optimization can leave small differences from those analytic estimates.
 
-We can fit a ``Normal`` distribution to this data, which will return another ``Normal`` object:
+Pass fixed values to the fitting method.
 
->>> Normal().fit(data)
-Normal(loc=1.0250822420920338, scale=1.9376400770300832)
-
-As you can see, the values are slightly different from the moments in the data.
-This is due to the fact that the ``fit`` method returns the Maximum Likelihood Estimator (MLE)
-for the data, and is thus the result of an optimisation (using **scipy.optimize**).
-
-The syntax ``distribution.fit(data, loc=1)`` can be used to fit the distribution to the data while keeping the ``loc``
-parameter at a fixed value, in this case 1:
-
->>> Normal().fit(data, loc=1)
-Normal(loc=1.0, scale=1.9377929687500024)
+>>> fixed = Normal().fit(data, loc=1.0)
+>>> float(fixed.loc.value)
+1.0
