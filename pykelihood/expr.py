@@ -2,14 +2,14 @@ from __future__ import annotations
 
 import abc
 import operator
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator
 from typing import TYPE_CHECKING, Any, TypeVar, Union, overload
 
 import numpy as np
 import numpy.typing as npt
 
 if TYPE_CHECKING:
-    from pykelihood.parameters import Parameter
+    from pykelihood.state import State
 
 PathElem = Union[str, int]
 NodePath = tuple[PathElem, ...]
@@ -37,6 +37,14 @@ class Node:
 
     def iter_children(self) -> Iterator[tuple[PathElem, Node]]:
         return iter(())
+
+
+class Expr(Node, abc.ABC):
+    """Base class for deterministic evaluable nodes."""
+
+    @abc.abstractmethod
+    def eval(self, state: State) -> npt.NDArray | np.number:
+        raise NotImplementedError
 
     def __add__(self, other: Any) -> FunctionExpr:
         return FunctionExpr(
@@ -87,25 +95,13 @@ class Node:
         return FunctionExpr(operator.neg, (self,), "-", ("operand",))
 
 
-class Expr(Node, abc.ABC):
-    """Base class for deterministic evaluable nodes."""
-
-    @abc.abstractmethod
-    def eval(
-        self, state: Mapping[Parameter, npt.NDArray[np.float64]]
-    ) -> npt.NDArray[np.float64]:
-        raise NotImplementedError
-
-
 class Constant(Expr):
     """Literal value normalized into a graph node."""
 
     def __init__(self, value: npt.ArrayLike):
         self.value = np.asarray(value, dtype=np.float64)
 
-    def eval(
-        self, state: Mapping[Parameter, npt.NDArray[np.float64]]
-    ) -> npt.NDArray[np.float64]:
+    def eval(self, state: State) -> npt.NDArray[np.float64]:
         return self.value
 
     def __repr__(self) -> str:
@@ -132,9 +128,7 @@ class FunctionExpr(Expr):
             child_name = index if self.arg_names is None else self.arg_names[index]
             yield child_name, arg
 
-    def eval(
-        self, state: Mapping[Parameter, npt.NDArray[np.float64]]
-    ) -> npt.NDArray[np.float64]:
+    def eval(self, state: State) -> npt.NDArray | np.number:
         return self.function(*(arg.eval(state) for arg in self.args))
 
     def __repr__(self) -> str:

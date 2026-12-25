@@ -2,14 +2,14 @@ from __future__ import annotations
 
 import abc
 from collections import ChainMap
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Iterable, Iterator
 from typing import TYPE_CHECKING, Any, Callable, TypeVar
 
 import numpy as np
 import numpy.typing as npt
 
 from pykelihood.expr import Expr
-from pykelihood.state import Transform
+from pykelihood.state import State, Transform
 
 if TYPE_CHECKING:
     from typing_extensions import Self
@@ -226,7 +226,7 @@ class Parametrized(Expr, abc.ABC):
         """
         raise NotImplementedError("A generic Parametrized object has no value!")
 
-    def eval(self, state: Mapping[Parameter, npt.NDArray[np.float64]]):
+    def eval(self, state: State):
         return self()
 
     def __repr__(self):
@@ -433,12 +433,8 @@ class Parameter(Parametrized):
         """
         return self.value
 
-    def eval(
-        self, state: Mapping[Parameter, npt.NDArray[np.float64]]
-    ) -> npt.NDArray[np.float64]:
-        if self in state:
-            return np.asarray(state[self], dtype=np.float64)
-        return self.value
+    def eval(self, state: State) -> npt.NDArray:
+        return state[self] if self in state else self.value
 
     def __repr__(self):
         """
