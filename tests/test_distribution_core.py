@@ -41,7 +41,7 @@ def test_likelihood_uses_explicit_state_for_each_observation() -> None:
     location = Parameter(init=0.0)
     model = UnitNormal(location)
     data = np.array([0.0, 1.0, 2.0])
-    state = MappingProxyType({location: 1.0})
+    state = MappingProxyType({location: np.array(1.0)})
     expected = -1.0 - 1.5 * log(2 * pi)
 
     assert_allclose(log_likelihood(model, data, state=state), expected)
@@ -54,7 +54,11 @@ def test_likelihood_preserves_the_score_dtype() -> None:
     location = Parameter(shape=(3,))
     model = UnitNormal(location)
     data = np.ones(3, dtype=np.float32)
-    score = log_likelihood(model, data, state={location: np.zeros(3, dtype=np.float32)})
+    value = np.zeros(3, dtype=np.float32)
+    state = {location: value}
+
+    assert location.eval(state) is value
+    score = log_likelihood(model, data, state=state)
     assert score.dtype == np.float32
 
 

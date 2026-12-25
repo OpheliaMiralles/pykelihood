@@ -27,7 +27,7 @@ def _coerce_effect_arg(value: Any) -> Effect | Expr:
 
 def _evaluate_effect_arg(
     node: Effect | Expr, covariate: npt.ArrayLike, state: State
-) -> npt.ArrayLike:
+) -> npt.NDArray | np.number:
     """Resolve an effect/expression child to concrete numeric values."""
     if isinstance(node, Effect):
         return node.eval(covariate, state)
@@ -38,7 +38,7 @@ class Effect(Node, abc.ABC):
     """Base class for covariate-dependent symbolic effects."""
 
     @abc.abstractmethod
-    def eval(self, covariate: npt.ArrayLike, state: State) -> npt.NDArray[np.float64]:
+    def eval(self, covariate: npt.ArrayLike, state: State) -> npt.NDArray:
         raise NotImplementedError
 
     def with_covariate(self, covariate: npt.ArrayLike) -> BoundEffect[Self]:
@@ -185,7 +185,7 @@ class BoundEffect(Expr, Generic[TEffect]):
     def with_covariate(self, covariate: npt.ArrayLike) -> Self:
         return type(self)(self.effect, covariate)
 
-    def eval(self, state: State) -> npt.NDArray[np.float64]:
+    def eval(self, state: State) -> npt.NDArray:
         return self.effect.eval(self.covariate, state)
 
 

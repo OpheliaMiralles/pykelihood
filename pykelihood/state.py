@@ -12,7 +12,7 @@ from pykelihood.expr import Node, NodePath
 if TYPE_CHECKING:
     from pykelihood.parameters import Parameter
 
-State = Mapping["Parameter", npt.ArrayLike]
+State = Mapping["Parameter", npt.NDArray]
 
 
 class Transform(Protocol):
@@ -96,7 +96,7 @@ class ParameterLayout:
         chunks: list[npt.NDArray[np.float64]] = []
         for parameter in self.parameters:
             if parameter in state:
-                value = np.asarray(state[parameter])
+                value = np.asarray(state[parameter], dtype=np.float64)
             elif parameter.init is not None:
                 value = parameter.init
             else:
@@ -110,7 +110,9 @@ class ParameterLayout:
             return np.array([], dtype=np.float64)
         return np.concatenate(chunks)
 
-    def unflatten(self, values: npt.ArrayLike, *, transform: bool = False) -> State:
+    def unflatten(
+        self, values: npt.ArrayLike, *, transform: bool = False
+    ) -> dict[Parameter, npt.NDArray[np.float64]]:
         vector = np.asarray(values, dtype=np.float64).ravel()
         if vector.size != self.vector_size:
             raise ValueError(f"Expected {self.vector_size} values, got {vector.size}")
@@ -121,13 +123,15 @@ class ParameterLayout:
             size = parameter.size
             chunk = vector[offset : offset + size].reshape(parameter.shape)
             if transform and parameter.transform is not None:
-                chunk = parameter.transform.transform(chunk)
+                chunk = np.asarray(
+                    parameter.transform.transform(chunk), dtype=np.float64
+                )
             restored[parameter] = chunk
             offset += size
         return restored
 
 
-def initial_state(expr: Node) -> State:
+def initial_state(expr: Node) -> dict[Parameter, npt.NDArray[np.float64]]:
     values: dict[Parameter, npt.NDArray[np.float64]] = {}
     missing: list[Parameter] = []
     for parameter in collect_parameters(expr):

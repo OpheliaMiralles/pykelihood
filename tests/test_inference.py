@@ -66,16 +66,18 @@ def test_two_dimensional_parameter_flattens_and_unflattens() -> None:
 def test_parameter_layout_applies_transforms_during_flatten_and_unflatten() -> None:
     scale = parameters.Parameter(2.0, transform=PositiveTransform())
     layout = ParameterLayout.from_expr(scale)
-    state = {scale: np.array(2.0)}
+    state = {scale: np.array(2.0, dtype=np.float32)}
 
     np.testing.assert_allclose(layout.flatten(state), np.array([2.0]))
-    np.testing.assert_allclose(
-        layout.flatten(state, transform=True), np.array([np.log(2.0)])
-    )
+    vector = layout.flatten(state, transform=True)
+    assert vector.dtype == np.float64
+    np.testing.assert_allclose(vector, np.array([np.log(2.0)]))
 
-    recovered = layout.unflatten(np.array([np.log(2.0)]), transform=True)
+    recovered = layout.unflatten(vector, transform=True)
 
-    np.testing.assert_allclose(recovered[scale], np.array([2.0]))
+    assert isinstance(recovered[scale], np.ndarray)
+    assert recovered[scale].shape == ()
+    np.testing.assert_allclose(recovered[scale], np.array(2.0))
 
 
 def test_parameter_layout_applies_transforms_to_non_scalar_parameters() -> None:

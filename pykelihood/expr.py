@@ -43,7 +43,7 @@ class Expr(Node, abc.ABC):
     """Base class for deterministic evaluable nodes."""
 
     @abc.abstractmethod
-    def eval(self, state: State) -> npt.ArrayLike:
+    def eval(self, state: State) -> npt.NDArray | np.number:
         raise NotImplementedError
 
     def __add__(self, other: Any) -> FunctionExpr:
@@ -128,7 +128,7 @@ class FunctionExpr(Expr):
             child_name = index if self.arg_names is None else self.arg_names[index]
             yield child_name, arg
 
-    def eval(self, state: State) -> npt.ArrayLike:
+    def eval(self, state: State) -> npt.NDArray | np.number:
         return self.function(*(arg.eval(state) for arg in self.args))
 
     def __repr__(self) -> str:

@@ -433,11 +433,8 @@ class Parameter(Parametrized):
         """
         return self.value
 
-    def eval(self, state: State) -> npt.ArrayLike:
-        if self not in state:
-            return self.value
-        value = state[self]
-        return value if hasattr(value, "shape") else np.asarray(value, dtype=np.float64)
+    def eval(self, state: State) -> npt.NDArray:
+        return state[self] if self in state else self.value
 
     def __repr__(self):
         """
