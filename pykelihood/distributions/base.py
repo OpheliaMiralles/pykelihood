@@ -149,7 +149,20 @@ class Distribution(Parametrized, ABC):
             "options": {"maxiter": 1500, "fatol": 1e-8},
         }
         minimize_args.update(scipy_args or {})
-        optimization_result = minimize(to_minimize, x0, **minimize_args)
+        if len(x0) == 0:
+            objective = to_minimize(x0)
+            if not np.isfinite(objective):
+                raise ValueError("The fixed model has no finite score.")
+            optimization_result = OptimizeResult(
+                x=np.array([], dtype=float),
+                fun=objective,
+                success=True,
+                status=0,
+                message="No free parameters.",
+                nfev=1,
+            )
+        else:
+            optimization_result = minimize(to_minimize, x0, **minimize_args)
         dist = init.with_params(optimization_result.x)
 
         return Fit(dist, data, score, x0=x0, optimize_result=optimization_result)
@@ -217,6 +230,8 @@ class Fit(Generic[_T]):
         tuple
             Lower and upper bounds of the confidence interval.
         """
+        if not 0.0 < alpha < 1.0:
+            raise ValueError("alpha must be between 0 and 1.")
         if param not in self.fitted.params_names:
             raise ValueError(f"Parameter {param} not found in fitted distribution.")
 
@@ -227,7 +242,7 @@ class Fit(Generic[_T]):
             self.data,
             self.score_fn,
             single_profiling_param=param,
-            inference_confidence=alpha,
+            inference_confidence=1 - alpha,
         )
         return profiler.confidence_interval(param, precision=precision)
 

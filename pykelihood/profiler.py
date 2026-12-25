@@ -199,7 +199,7 @@ class Profiler:
         if is_outside_conf_interval(param_value):
             raise RuntimeError("Optimum is outside its own confidence interval?")
 
-        step = 0.1 * abs(param_value)
+        step = 0.1 * max(1.0, abs(param_value))
         lb_underestimate = param_value - step
         ub_overestimate = param_value + step
         for _ in range(1000):
