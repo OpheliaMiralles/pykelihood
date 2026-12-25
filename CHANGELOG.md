@@ -1,5 +1,38 @@
 # Changelog
 
+## Unreleased
+
+### Migration release
+
+* Add structural distributions, pointwise `log_prob`, and explicit-state
+  maximum-likelihood fitting. Fitting preserves model structure and parameter
+  identity, and returns fitted state and optimizer diagnostics.
+* Add explicit-state Normal, Gamma and Genextreme wrappers. GEV and GPD use
+  statistical shape conventions.
+* Generalize covariate kernels into composable effects and parameter expressions.
+  Keep existing distribution and kernel interfaces during the migration period.
+* Expand the legacy continuous SciPy wrappers and support reparametrization.
+* Test Python 3.15 while retaining Python 3.9 as the minimum supported version.
+* Fix Pareto shape forwarding and legacy confidence interval calculations.
+* Add executable migration and legacy guide examples and correct API
+  documentation warnings.
+
+### Changes since 0.4.1
+
+* Legacy fitting uses `Normal().fit(data)` and returns a `Fit` wrapper. Access the
+  fitted distribution through `fitted` and optimizer diagnostics through
+  `optimize_result`. Class-level fitting is no longer supported.
+* Parameter values are NumPy arrays. Bare `Parameter()` is uninitialized.
+  Use `Parameter(init=...)` or supply an explicit starting state.
+* `Parametrized` is now abstract. Use concrete models or expression nodes.
+* `LogNormale` is no longer exported. `Lognorm` follows SciPy parameter names,
+  including `s` for shape. The historical `scale` argument represented shape.
+* In the new distribution API, supplied numeric literals are fixed constants,
+  while omitted optional parameters and supplied `Parameter` nodes are free.
+* Substantial legacy adapters are targeted for removal in 0.6 after their
+  supported replacements have shipped in 0.5.x. Consult the migration guide
+  before upgrading research code pinned to an earlier version.
+
 ## 0.4.1 - 2023-10-25
 
 ### New features
